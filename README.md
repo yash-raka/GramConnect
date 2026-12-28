@@ -1,6 +1,33 @@
 # GramConnect — Cloud-Native MERN Civic Governance Platform
 
-A full-stack **MERN** (**M**ongoDB Atlas, **E**xpress.js, **R**eact.js, **N**ode.js) civic-tech platform for rural & semi-urban India, architected with **AWS Cloud Services**, **Generative AI (AWS Bedrock)**, **Docker**, **Kubernetes (EKS)**, and **Terraform IaC**.
+<p align="center">
+  A full-stack <strong>MERN</strong> civic-tech platform for rural &amp; semi-urban India, powered by <strong>MongoDB Atlas</strong>, <strong>AWS (Bedrock AI, S3, SNS, ECR, EC2)</strong>, <strong>Docker</strong>, <strong>Kubernetes (k3s)</strong>, and <strong>Terraform IaC</strong>.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/React-Frontend-61DAFB?style=flat-square&logo=react&logoColor=white" alt="React" />
+  <img src="https://img.shields.io/badge/Node.js-20_Alpine-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/Express.js-REST_API-000000?style=flat-square&logo=express&logoColor=white" alt="Express.js" />
+  <img src="https://img.shields.io/badge/MongoDB-Atlas-47A248?style=flat-square&logo=mongodb&logoColor=white" alt="MongoDB Atlas" />
+  <img src="https://img.shields.io/badge/AWS-EC2_S3_ECR_Bedrock-FF9900?style=flat-square&logo=amazonaws&logoColor=white" alt="AWS" />
+  <br />
+  <img src="https://img.shields.io/badge/Terraform-IaC-7B42BC?style=flat-square&logo=terraform&logoColor=white" alt="Terraform" />
+  <img src="https://img.shields.io/badge/Docker-Multi--Stage-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
+  <img src="https://img.shields.io/badge/Kubernetes-k3s_&_EKS-326CE5?style=flat-square&logo=kubernetes&logoColor=white" alt="Kubernetes" />
+  <img src="https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions" />
+  <img src="https://img.shields.io/badge/Vercel-Deployment-000000?style=flat-square&logo=vercel&logoColor=white" alt="Vercel" />
+</p>
+
+<p align="center">
+  <a href="#application-previews">Screenshots</a> •
+  <a href="#cloud--application-architecture">Architecture</a> •
+  <a href="#tech-stack">Tech Stack</a> •
+  <a href="#aws-services--zero-cost-local-fallbacks">AWS &amp; AI</a> •
+  <a href="#running-locally-zero-aws-cost">Local Setup</a> •
+  <a href="#container--cloud-deployment-commands-aws">Cloud &amp; IaC</a>
+</p>
+
+---
 
 > **Current Environment Status (`Zero-Cost Local Mode`):**
 > The cloud infrastructure in `infra/terraform/` and `infra/k8s/` was provisioned and verified on **AWS (`ap-south-1`)** (`EC2 + k3s + ECR + S3 + VPC + IAM`), then torn down via `terraform destroy` to prevent ongoing AWS charges. The application runs locally or via **Vercel** using **MongoDB Atlas (M0 Free Tier)** + automatic local service fallbacks (`ENABLE_AWS_*=false`).
