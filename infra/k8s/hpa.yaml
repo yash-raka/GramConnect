@@ -1,0 +1,24 @@
+# ==============================================================================
+# FILE: infra/k8s/hpa.yaml
+# PURPOSE: HorizontalPodAutoscaler automatically scales backend pods between
+#          2 and 5 replicas when CPU utilization exceeds 70%.
+# ==============================================================================
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: gramconnect-backend-hpa
+  namespace: gramconnect
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: gramconnect-backend
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

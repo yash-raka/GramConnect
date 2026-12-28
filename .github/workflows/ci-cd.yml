@@ -1,0 +1,84 @@
+# ==============================================================================
+# FILE: .github/workflows/ci-cd.yml
+# PURPOSE: End-to-End GitHub Actions CI/CD Pipeline:
+#          1. CI: Validates backend syntax & builds React.js production bundle
+#          2. CD (AWS): Builds Docker images, pushes to AWS ECR, and deploys to
+#             AWS EKS when ENABLE_AWS_DEPLOY == 'true' (disabled during local mode
+#             to avoid ongoing AWS EKS/NAT billing).
+# ==============================================================================
+
+name: GramConnect CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  AWS_REGION: ap-south-1
+  EKS_CLUSTER_NAME: gramconnect-eks
+
+jobs:
+  ci-verify:
+    name: CI — Backend & Frontend Verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Verify Backend Syntax & Dependencies
+        working-directory: ./server
+        run: |
+          npm ci
+          node --check app.js server.js config/db.js controllers/authController.js controllers/ticketController.js routes/authRoutes.js routes/ticketRoutes.js
+
+      - name: Build React Frontend Bundle
+        working-directory: ./client
+        run: |
+          npm ci
+          npm run build
+
+  cd-deploy-aws-eks:
+    name: CD — Build & Deploy to AWS ECR + EKS
+    needs: ci-verify
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_AWS_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build & Push Server and Client Images to ECR
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          docker build -t $ECR_REGISTRY/gramconnect-server:${{ github.sha }} ./server
+          docker push $ECR_REGISTRY/gramconnect-server:${{ github.sha }}
+          docker build -t $ECR_REGISTRY/gramconnect-client:${{ github.sha }} ./client
+          docker push $ECR_REGISTRY/gramconnect-client:${{ github.sha }}
+
+      - name: Update kubeconfig & Rollout to AWS EKS
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          aws eks update-kubeconfig --region ${{ env.AWS_REGION }} --name ${{ env.EKS_CLUSTER_NAME }}
+          kubectl apply -f infra/k8s/namespace.yaml
+          kubectl apply -f infra/k8s/configmap.yaml
+          kubectl apply -f infra/k8s/backend.yaml
+          kubectl apply -f infra/k8s/frontend.yaml
+          kubectl apply -f infra/k8s/hpa.yaml
+          kubectl apply -f infra/k8s/ingress.yaml
+          kubectl -n gramconnect set image deployment/gramconnect-backend backend=$ECR_REGISTRY/gramconnect-server:${{ github.sha }}
+          kubectl -n gramconnect set image deployment/gramconnect-frontend frontend=$ECR_REGISTRY/gramconnect-client:${{ github.sha }}

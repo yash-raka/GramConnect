@@ -1,0 +1,8 @@
+# ==============================================================================
+# FILE: k8s/namespace.yaml
+# PURPOSE: Isolates all GramConnect Kubernetes resources in their own namespace.
+# ==============================================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gramconnect

@@ -1,0 +1,10 @@
+# ==============================================================================
+# FILE: server/.dockerignore
+# PURPOSE: Prevents copying local dependencies, secrets, and temp uploads
+#          into the Docker build context.
+# ==============================================================================
+node_modules
+npm-debug.log
+.env
+uploads/*
+!uploads/.gitkeep

@@ -1,0 +1,46 @@
+# ==============================================================================
+# FILE: infra/k8s/frontend.yaml
+# PURPOSE: Deploys the React.js + Nginx SPA pods on AWS EKS.
+# ==============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gramconnect-frontend
+  namespace: gramconnect
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gramconnect-frontend
+  template:
+    metadata:
+      labels:
+        app: gramconnect-frontend
+    spec:
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      containers:
+        - name: frontend
+          image: 270022337140.dkr.ecr.ap-south-1.amazonaws.com/gramconnect-client:latest
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gramconnect-frontend-service
+  namespace: gramconnect
+spec:
+  type: ClusterIP
+  selector:
+    app: gramconnect-frontend
+  ports:
+    - port: 80
+      targetPort: 80

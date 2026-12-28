@@ -1,200 +1,122 @@
-# GramConnect — Civic Complaint Platform
+# GramConnect — Cloud-Native MERN Civic Governance Platform
 
-> **A full-stack civic-tech governance platform for rural & semi-urban India, enabling citizens to file geo-tagged, multimedia complaints against local government bodies with verifiable resolution tracking.**
+A full-stack **MERN** (**M**ongoDB Atlas, **E**xpress.js, **R**eact.js, **N**ode.js) civic-tech platform for rural & semi-urban India, architected with **AWS Cloud Services**, **Generative AI (AWS Bedrock)**, **Docker**, **Kubernetes (EKS)**, and **Terraform IaC**.
 
-[![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react)](https://react.dev)
-[![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=node.js)](https://nodejs.org)
-[![MySQL](https://img.shields.io/badge/Database-MySQL-4479A1?logo=mysql)](https://mysql.com)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)](https://typescriptlang.org)
-[![Vite](https://img.shields.io/badge/Vite-6.3-646CFF?logo=vite)](https://vitejs.dev)
+> **Current Environment Status (`Zero-Cost Local Mode`):**
+> The cloud infrastructure in `infra/terraform/` and `infra/k8s/` was provisioned and verified on **AWS (`ap-south-1`)** (`EC2 + k3s + ECR + S3 + VPC + IAM`), then torn down via `terraform destroy` to prevent ongoing AWS charges. The application runs locally or via **Vercel** using **MongoDB Atlas (M0 Free Tier)** + automatic local service fallbacks (`ENABLE_AWS_*=false`).
 
 ---
 
-## The Problem
+## Application Previews
 
-Citizens in rural and semi-urban India have no efficient way to file complaints against local government bodies and track resolution. Existing systems rely on physical visits, lack accountability, and suffer from **fake-resolution fraud** — where officials mark complaints resolved without actually fixing them.
+| Citizen Portal Dashboard | Admin Executive Overview |
+| :---: | :---: |
+| ![Citizen Dashboard](docs/screenshots/citizen-dashboard.jpg) | ![Admin Dashboard](docs/screenshots/admin-dashboard.jpg) |
 
-### Previews
+**Geo-Spatial Issue Heat Map (Admin Command Center)**
 
-<p align="center">
-  <img src="screenshot-user.png" width="45%" alt="Citizen Portal" />
-  <img src="screenshot-admin.png" width="45%" alt="Admin Dashboard" />
-</p>
+![Geo-Spatial Issue Heat Map](docs/screenshots/admin-heatmap.jpg)
 
-## The Solution
+---
 
-GramConnect provides:
-- **Geo-tagged, multimedia complaint filing** (text, image, video, voice note)
-- **Multilingual voice note support** — record complaints in any spoken language
-- **Satisfaction Lock** — complaints can only be marked resolved after OTP verification from the citizen
-- **Automatic Escalation Matrix** — unresolved complaints auto-escalate to state authorities after 7 days
-- **Real-time heat maps** — admin dashboard shows issue density across regions
+## Cloud & Application Architecture
+
+```mermaid
+flowchart LR
+    U[Citizen / Official Browser] --> ALB[AWS ALB Ingress]
+    ALB -->|/*| FE[React + Nginx Pods on EKS]
+    ALB -->|/api/*| BE[Node + Express Pods on EKS]
+    BE --> DB[(MongoDB Atlas M0)]
+    BE --> Bedrock[AWS Bedrock - Claude 3 Haiku]
+    BE --> S3[AWS S3 - Voice Notes]
+    BE --> SNS[AWS SNS - OTP SMS]
+```
 
 ---
 
 ## Tech Stack
 
-### Frontend
-| Technology | Version | Role |
-|---|---|---|
-| **React.js** | `^18.3.1` | Core UI framework (SPA) |
-| **TypeScript** | via Vite | Type safety |
-| **Vite** | `6.3.5` | Build tool & dev server |
-| **TailwindCSS** | `4.1.12` | Utility CSS framework |
-| **Leaflet + react-leaflet** | `4.x` | Interactive issue heat maps |
-| **Recharts** | `^2.15` | KPI charts in admin dashboard |
-| **Radix UI + shadcn/ui** | Various | Accessible component primitives |
-| **Axios** | `^1.x` | HTTP client for REST API calls |
-| **Lucide React** | `^0.487` | Icon library |
-
-### Backend
-| Technology | Version | Role |
-|---|---|---|
-| **Node.js + Express.js** | `4.x` | REST API server |
-| **Sequelize** | `^6.x` | MySQL ORM |
-| **MySQL2** | `^3.x` | Database driver |
-| **Multer** | `^1.x` | Voice note / media file uploads |
-| **node-cron** | `^3.x` | Automatic escalation scheduler |
-| **dotenv** | `^16.x` | Environment configuration |
-
-### Database
-- **MySQL** — 3 tables: `Tickets`, `VoiceNotes`, `OTPs`
-
-### Architecture
-3-tier architecture designed for AWS deployment:
-- **Tier 1**: React frontend → AWS S3 + CloudFront
-- **Tier 2**: Node.js/Express API → AWS EC2 / Elastic Beanstalk
-- **Tier 3**: MySQL → AWS RDS
+| Layer | Technology |
+|---|---|
+| **Frontend** | React.js (`18.3`), React Router (`v7`), Vite (`6.3`), Tailwind CSS (`4.1`), Leaflet, Recharts, Axios |
+| **Backend** | Node.js, Express.js (`4.21`), JWT + `bcryptjs`, Multer (`2.x`), `node-cron` |
+| **Database** | **MongoDB Atlas** (`mongodb+srv://...`) via Mongoose (`8.9`) |
+| **AWS Services** | **EC2 (Free Tier + k3s)**, **ECR**, **VPC**, **S3**, **Bedrock (Claude 3 Haiku)**, **SNS**, **IAM** |
+| **DevOps & IaC** | **Docker**, **Docker Compose**, **Kubernetes (`infra/k8s/`)**, **Terraform (`infra/terraform/`)**, **GitHub Actions** |
 
 ---
 
-## Key Features
+## AWS Services & Zero-Cost Local Fallbacks
 
-### 1. Geo-Tagged Multimedia Complaints
-Citizens fill in complaint details including free-text location, which is stored with optional `lat`/`lng` coordinates for map visualization. Citizens can also use the GPS button to auto-fill their coordinates.
+Each AWS integration in `server/services/` switches cleanly between **Cloud Mode** (`ENABLE_AWS_*=true`) and **Local Mode** (`ENABLE_AWS_*=false`):
 
-### 2. Multilingual Voice Note Support
-Built using the browser's native `MediaRecorder` API. Citizens can tap a button, speak their complaint in any language (Hindi, Telugu, Tamil, etc.), and the `.webm` audio file is uploaded directly to the backend server.
-
-### 3. Satisfaction Lock (OTP Verification)
-When an admin attempts to mark a ticket as `resolved`:
-1. The backend generates a 6-digit OTP valid for 10 minutes
-2. The OTP is sent to the citizen's phone (simulated in dev console)
-3. The citizen shares the OTP with the admin
-4. Admin enters the OTP — only then does the system allow resolution
-This prevents fake-resolution fraud.
-
-### 4. Automatic Escalation Matrix
-A `node-cron` job runs every midnight:
-- Checks all unresolved tickets older than **7 days**
-- Automatically changes `escalation_level` from `VILLAGE_PANCHAYAT` → `STATE_AUTHORITY`
-
-### 5. Real-Time Issue Heat Maps
-Admin dashboard uses **Leaflet maps** to display all complaints as color-coded circle markers:
-- 🟠 Orange = Pending
-- 🔵 Blue = In-Progress
-- 🟢 Green = Resolved
-
-### 6. Admin KPI Dashboard
-- 5 live stat cards (Total, Pending, In-Progress, Resolved, Rejected)
-- Filter tickets by status
-- Full CRUD on tickets with admin notes
-
-### 7. Citizen Chatbot
-Chatbot lets citizens look up their ticket status by ticket ID or phone number without needing an account.
+| AWS Service | Purpose in Production | Local Fallback (`ENABLE_AWS_*=false`) | Implementation |
+|---|---|---|---|
+| **AWS Bedrock** | AI complaint categorization, priority, sentiment, official action & chatbot | Deterministic NLP heuristic triage engine | [aiService.js](server/services/aiService.js) |
+| **AWS S3** | Stores citizen multilingual `.webm` voice notes in `ap-south-1` | Stores `.webm` audio files in `server/uploads/` | [storageService.js](server/services/storageService.js) |
+| **AWS SNS** | Dispatches 6-digit Satisfaction Lock OTP SMS to citizen phones | Logs simulated SMS & OTP to backend console | [notificationService.js](server/services/notificationService.js) |
+| **AWS EKS / ECR / VPC / IAM** | Managed Kubernetes pods, HPA autoscaling, ALB Ingress, private container registry | Docker Compose (`docker-compose.yml`) or `npm run dev` | [infra/terraform/](infra/terraform/) & [infra/k8s/](infra/k8s/) |
 
 ---
 
-## Project Structure
+## Multi-Page Application Architecture (11 Routes)
 
-```
-GramConnect/
-├── client/                         # React frontend (TypeScript + Vite)
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── TicketForm.tsx      # Complaint form with GPS and voice recorder
-│   │   │   ├── TicketList.tsx      # Citizen's ticket list view
-│   │   │   ├── TicketCard.tsx      # Individual ticket card
-│   │   │   ├── AdminDashboard.tsx  # Admin panel with heat map
-│   │   │   ├── AdminTicketCard.tsx # Admin ticket management + OTP lock
-│   │   │   ├── Chatbot.tsx         # Status lookup chatbot
-│   │   │   └── Header.tsx          # App header
-│   │   ├── types/ticket.ts         # TypeScript type definitions
-│   │   ├── utils/api.ts            # Axios API layer
-│   │   └── App.tsx                 # Root app component
-│   ├── index.html
-│   ├── vite.config.ts
-│   └── package.json
-│
-├── server/                         # Node.js + Express backend
-│   ├── config/db.js                # Sequelize MySQL connection
-│   ├── models/
-│   │   ├── Ticket.js               # Ticket model (lat, lng, escalation)
-│   │   ├── VoiceNote.js            # Voice note file path model
-│   │   └── OTP.js                  # OTP model with expiry
-│   ├── routes/tickets.js           # All REST API endpoints
-│   ├── uploads/                    # Voice note audio files storage
-│   ├── server.js                   # Express app + cron job
-│   └── .env                        # DB credentials
-│
-├── README.md
-└── PROJECT_OVERVIEW.md
-```
+- **Authentication Portals:** Citizen Login (`/`), Citizen Registration (`/register`), Official Admin Login (`/admin/login`)
+- **Citizen Portal:** Dashboard (`/citizen/dashboard`), File Complaint (`/citizen/file-complaint`), My Complaints & Ratings (`/citizen/my-tickets`), Village Transparency Feed & Upvotes (`/citizen/community`)
+- **Admin Command Center:** Executive Overview (`/admin/dashboard`), Approval & Triage Queue (`/admin/tickets`), Geo Issue Heat Map (`/admin/heatmap`), Escalation Matrix & Directory (`/admin/escalations`)
 
 ---
 
-## Getting Started
+## Running Locally (Zero AWS Cost)
 
-### Prerequisites
-- Node.js 18+
-- MySQL 8.0+ running locally
-- A database named `gramconnect` created in MySQL
+### 1. Configure `server/.env`
+Set your MongoDB Atlas `MONGO_URI` and keep `ENABLE_AWS_*=false` (see `server/.env.example`).
 
-### 1. Database Setup
-```sql
-CREATE DATABASE gramconnect;
-```
-
-### 2. Configure Backend
-Edit `server/.env`:
-```env
-PORT=5000
-DB_HOST=localhost
-DB_USER=root
-DB_PASSWORD=your_password
-DB_NAME=gramconnect
-```
-
-### 3. Start the Backend
+### 2. Start Backend & Frontend
 ```bash
+# Terminal 1 (Backend - http://localhost:5000)
 cd server
 npm install
 npm run dev
-# ✓ Database synced successfully
-# ✓ Server running on port 5000
-```
 
-### 4. Start the Frontend
-```bash
+# Terminal 2 (Frontend - http://localhost:3000)
 cd client
 npm install
 npm run dev
-# ✓ http://localhost:3000
 ```
+
+### Default Demo Accounts (Auto-Seeded in MongoDB Atlas)
+- **Citizen:** `citizen@gramconnect.in` / `Citizen@123`
+- **Admin:** `admin@gramconnect.in` / `Admin@123`
 
 ---
 
-## REST API Reference
+## Container & Cloud Deployment Commands (AWS)
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/tickets` | Fetch all tickets (with voice notes) |
-| `POST` | `/api/tickets` | Create ticket (supports `multipart/form-data` for voice note) |
-| `GET` | `/api/health` | Server health check |
-| `POST` | `/api/tickets/:id/generate-otp` | Generate Satisfaction Lock OTP |
-| `PUT` | `/api/tickets/:id/resolve` | Resolve ticket after OTP verification |
+### Local Containers (Docker Compose)
+```bash
+docker compose up --build
+```
 
+### Provision AWS Infrastructure (Terraform)
+```bash
+cd infra/terraform
+terraform init
+terraform plan
+terraform apply
 
-## Author
+# Tear down all AWS resources to stop billing:
+terraform destroy
+```
 
-**Yash Raka** — Built to solve a real governance gap in rural India.
+### Deploy to AWS EKS (Kubernetes)
+```bash
+aws eks update-kubeconfig --region ap-south-1 --name gramconnect-eks
+kubectl apply -f infra/k8s/namespace.yaml
+kubectl apply -f infra/k8s/configmap.yaml
+# Create secret from infra/k8s/secret.yaml.example first, then:
+kubectl apply -f infra/k8s/backend.yaml
+kubectl apply -f infra/k8s/frontend.yaml
+kubectl apply -f infra/k8s/hpa.yaml
+kubectl apply -f infra/k8s/ingress.yaml
+```

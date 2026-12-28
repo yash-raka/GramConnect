@@ -1,0 +1,35 @@
+# ==============================================================================
+# FILE: infra/k8s/ingress.yaml
+# PURPOSE: Kubernetes Ingress routing /api and /uploads to the Express backend
+#          and / to the React Nginx frontend (works with k3s Traefik on port 80).
+# ==============================================================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gramconnect-ingress
+  namespace: gramconnect
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: gramconnect-backend-service
+                port:
+                  number: 5000
+          - path: /uploads
+            pathType: Prefix
+            backend:
+              service:
+                name: gramconnect-backend-service
+                port:
+                  number: 5000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gramconnect-frontend-service
+                port:
+                  number: 80

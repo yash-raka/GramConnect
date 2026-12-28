@@ -1,0 +1,10 @@
+# ==============================================================================
+# FILE: infra/terraform/terraform.tfvars.example
+# PURPOSE: Sample Terraform variables for Option B (Free-Tier EC2 + k3s).
+# ==============================================================================
+
+aws_region        = "ap-south-1"
+project_name      = "gramconnect"
+environment       = "prod"
+vpc_cidr          = "10.0.0.0/16"
+ec2_instance_type = "t2.micro"

@@ -1,0 +1,9 @@
+# ==============================================================================
+# FILE: client/.dockerignore
+# PURPOSE: Prevents copying local node_modules and build artifacts into Docker.
+# ==============================================================================
+node_modules
+build
+dist
+.env
+npm-debug.log
